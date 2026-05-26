@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CME - Controle de Material Estéril</title>
+</head>
+<body>
+    <aside>
+        <div>
+            <div>
+                <h1>CME - Controle de Material Estéril</h1>
+                <p>Gestão de Material Estéril</p>
+            </div>
+        </div>
+
+        <nav>
+            <p>Configuração Inicial</p>
+            <button class="">
+                <span></span> Cadastro de Materiais
+            </button>
+        </nav>
+    </aside>
+
+    <div>
+        <header>
+            <h2>Catálogo da CME</h2>
+            <div>Total de Itens: {{ itens|length }} / 40</div>
+        </header>
+
+        <main>
+            <div>
+                <div>
+                    <div>
+                        <h3 class="form-label">Adicionar novo item</h3>
+
+                        <div>
+                            <div>
+                                <label for="cad-nome" class="form-label">Nome do Material</label>
+                                <input type="text" id="cad-nome" name="nome" class="form-control" required autocomplete="off">
+                            </div>
+
+                            <div>
+                                <label for="cad-categoria" class="form-label">Categoria</label>
+                                <select id="cad-categoria" name="categoria" class="form-select" required>
+                                    <option value="">Selecione uma categoria</option>
+                                    <option value="Cirúrgico">Instrumental Cirúrgico</option>
+                                    <option value="Respiratório">Material Respiratório</option>
+                                    <option value="Termossensível">Material Termossensível</option>
+                                    <option value="Consumível">Consumível</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <div>
+                                    <label for="cad-metodo">Método</label>
+                                    <select name="metodo" id="cad-metodo" class="form-select" required>
+                                        <option value="">Selecione um método</option>
+                                        <option value="AUTOCLAVE">Autoclave</option>
+                                        <option value="SURFIC">Químico (SURFIC)</option>
+                                        <option value="PRÓ OXI">Terceirizado (Pró Oxi)</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label>Limite de Lavagens</label>
+                                    <input type="number" id="cad-limite" name="limite_lavagens" class="form-control" required value="50" min="1">
+                                </div>
+
+                                <button onclick="salvarItem()">Salvar no Catálogo</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr> <div>
+                        <div class="">
+                            <h3 class="form-label"> Itens Cadastrados</h3>
+                        </div>
+
+                        <div>
+                            <table border="1" style="width: 100%; text-align: left; border-collapse: collapse;">
+                                <thead>
+                                    <tr>
+                                        <th>Descrição do Item</th>
+                                        <th>Categoria</th>
+                                        <th>Lavagens Máx.</th>
+                                        <th>Processo</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in itens %}
+                                    <tr>
+                                        <td>{{ item.nome }}</td>
+                                        <td>{{ item.categoria }}</td>
+                                        <td>{{ item.limite_lavagens }}</td>
+                                        <td>
+                                            {% if item.metodo_padrao == 'AUTOCLAVE' %}
+                                                <span>AUTOCLAVE</span>
+                                            {% elif item.metodo_padrao == 'SURFIC' %}
+                                                <span>SURFIC</span>
+                                            {% else %}
+                                                <span>Terceirizado (Pró Oxi)</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <button onclick="editarItem({{ item.id }})">Editar</button>
+                                            <button onclick="excluirItem({{ item.id }})">Excluir</button>
+                                        </td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="5">
+                                            <div class="alert alert-info" role="alert">
+                                                Nenhum item cadastrado no momento.
+                                            </div>
+                                            <p>Comece a adicionar itens ao catálogo.</p>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        async function salvarItem() {
+            const nome = document.getElementById('cad-nome').value.trim();
+            const categoria = document.getElementById('cad-categoria').value;
+            const metodo = document.getElementById('cad-metodo').value;
+            const limite = document.getElementById('cad-limite').value;
+
+            if (!nome || !categoria || !metodo || !limite) {
+                alert('Por favor, preencha todos os campos.');
+                return;
+            }
+
+            const payload = {
+                nome: nome,
+                categoria: categoria,
+                metodo_padrao: metodo,
+                limite_lavagens: parseInt(limite)
+            };
+
+            try {
+                const response = await fetch('/api/cadastrar_item', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'OK') {
+                    location.reload();
+                } else {
+                    alert(data.msg);
+                } 
+            } catch (e) {
+                alert('Erro na resposta do servidor: ' + e);
+            }
+        }
+
+        document.getElementById('cad-nome').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                salvarItem();
+            }
+        });
+
+        async function editarItem(id) {
+            alert('Função de edição será implementada em breve. ID do item: ' + id);
+        }
+
+        async function excluirItem(id) {
+            if (confirm('Tem certeza que deseja excluir este item?')) {
+                try {
+                    const response = await fetch(`/api/excluir_item/${id}`, {
+                        method: 'DELETE'
+                    });
+
+                    const data = await response.json();
+
+                    if(data.status === 'OK') {
+                        location.reload();
+                    } else {
+                        alert(data.msg);
+                    }
+                } catch (e) {
+                    alert('Erro na resposta do servidor: ' + e);
+                }
+            }
+        }
+
+        async function carregarItens() {
+            try {
+                const response = await fetch('/api/itens');
+                const data = await response.json();
+
+                if (data.status === 'OK') {
+                } else {
+                    alert(data.msg);
+                }
+            } catch (e) {
+                alert('Erro ao carregar itens: ' + e);
+            }
+        }
+    </script>
+</body>
+</html>
